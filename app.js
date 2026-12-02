@@ -1,0 +1,347 @@
+import {
+  METRIC_GROUPS,
+  TRADITIONS,
+  ATTRIBUTE_BONUSES,
+  PARTY_FEATS,
+  CLASSES
+} from "./data.js";
+
+const state = {
+  nextId: 1,
+  members: [],
+  activeFeats: new Set()
+};
+
+const OVERLAP_THRESHOLDS = {
+  sustainDpr: 88,
+  targetAC: 50,
+  targetFortitude: 60,
+  targetReflex: 60,
+  targetWill: 50,
+  default: 60
+};
+
+function addModifiers(target, source, multiplier = 1) {
+  if (!source) return;
+  for (const [key, val] of Object.entries(source)) {
+    target[key] = (target[key] || 0) + val * multiplier;
+  }
+}
+
+function computeMemberProfile(member) {
+  const cls = CLASSES[member.classKey];
+  const scores = {};
+
+  // 1. Class base
+  addModifiers(scores, cls.base, 1);
+
+  // 2. Fixed or selected spell tradition
+  const traditionName = cls.fixedTradition || member.extras.tradition;
+  if (traditionName && TRADITIONS[traditionName]) {
+    addModifiers(scores, TRADITIONS[traditionName], 1);
+  }
+
+  // 3. Optional subclass
+  if (cls.subclasses && member.subclass && cls.subclasses[member.subclass]) {
+    addModifiers(scores, cls.subclasses[member.subclass], 1);
+  }
+
+  // 4. Extra class selects (combat style, font, thesis, etc.)
+  for (const spec of cls.extraSelects || []) {
+    const selected = member.extras[spec.key];
+    if (selected && spec.options[selected]) {
+      addModifiers(scores, spec.options[selected], 1);
+    }
+  }
+
+  // 5. Main & Secondary attributes
+  addModifiers(scores, ATTRIBUTE_BONUSES[member.primaryAttr], 1.0);
+  addModifiers(scores, ATTRIBUTE_BONUSES[member.secondaryAttr], 0.6);
+
+  // Clamp individual member scores to [0, 100]
+  for (const key of Object.keys(scores)) {
+    scores[key] = Math.max(0, Math.min(100, Math.round(scores[key])));
+  }
+  return scores;
+}
+
+function computePartyTotals() {
+  const memberProfiles = state.members.map((m) => ({
+    member: m,
+    label: `${CLASSES[m.classKey].label}${m.subclass ? ` (${m.subclass})` : ""}`,
+    scores: computeMemberProfile(m)
+  }));
+
+  const results = {};
+
+  for (const group of METRIC_GROUPS) {
+    for (const metric of group.metrics) {
+      const k = metric.key;
+      const overlapCutoff = OVERLAP_THRESHOLDS[k] ?? OVERLAP_THRESHOLDS.default;
+
+      // Sort contributors highest to lowest
+      const ranked = memberProfiles
+        .map((p) => ({ label: p.label, val: p.scores[k] || 0 }))
+        .filter((x) => x.val > 0)
+        .sort((a, b) => b.val - a.val);
+
+      let total = 0;
+      const highContributors = [];
+
+      if (ranked.length > 0) {
+        total = ranked[0].val;
+        if (ranked[0].val >= overlapCutoff) highContributors.push(ranked[0].label);
+
+        // Add overlap penalty when multiple party members invest heavily in the same niche
+        for (let i = 1; i < ranked.length; i++) {
+          if (ranked[i].val >= overlapCutoff) {
+            total += (ranked[i].val - (overlapCutoff - 5)) * 0.75;
+            highContributors.push(ranked[i].label);
+          }
+        }
+      }
+
+      // Add flat bonuses from checked party feats
+      for (const feat of PARTY_FEATS) {
+        if (state.activeFeats.has(feat.id) && feat.bonus[k]) {
+          total += feat.bonus[k];
+        }
+      }
+
+      results[k] = {
+        value: Math.round(total),
+        contributors: highContributors
+      };
+    }
+  }
+
+  return results;
+}
+
+function renderDashboard() {
+  const container = document.getElementById("stats-dashboard");
+  const totals = computePartyTotals();
+
+  container.innerHTML = METRIC_GROUPS.map((group) => {
+    const isScrollable = group.metrics.length > 8 ? "scrollable" : "";
+    const rowsHtml = group.metrics
+  .map((m) => {
+    const { value, contributors } = totals[m.key];
+    const barWidth = Math.min(100, value);
+    const isOverload = value > 125 && contributors.length >= 2;
+    const isLow = value < 50;
+
+    const statusClass = isOverload
+      ? "is-overload"
+      : isLow
+        ? "is-low"
+        : value >= 85
+          ? "is-strong"
+          : "";
+
+    let tooltipText = "";
+    let badge = "";
+
+    if (isOverload) {
+      tooltipText = `Niche overlap (${contributors.join(", ")}). Consider diversifying roles instead of stacking ${m.label}.`;
+      badge = `<span class="status-badge" title="${tooltipText}">Overlap!</span>`;
+    } else if (isLow) {
+      tooltipText = `Low coverage (${value}%). Consider covering ${m.label} through class choices, attributes, or party skill feats.`;
+      badge = `<span class="status-badge" title="${tooltipText}">Too low!</span>`;
+    }
+
+    return `
+      <div class="stat-row ${statusClass}" ${tooltipText ? `title="${tooltipText}"` : ""}>
+        <div class="stat-header">
+          <span>${m.label}${badge}</span>
+          <span class="stat-value">${value}%</span>
+        </div>
+        <div class="meter-track">
+          <div class="meter-fill" style="width:${barWidth}%"></div>
+        </div>
+      </div>`;
+  })
+  .join("");
+
+    return `
+      <article class="panel stat-group">
+        <h2>${group.title}</h2>
+        <div class="stat-list ${isScrollable}">${rowsHtml}</div>
+      </article>`;
+  }).join("");
+}
+
+function renderPartyFeats() {
+  const container = document.getElementById("party-feats-list");
+  container.replaceChildren(
+    ...PARTY_FEATS.map((feat) => {
+      const label = document.createElement("label");
+      label.className = "feat-item";
+
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.checked = state.activeFeats.has(feat.id);
+      checkbox.addEventListener("change", () => {
+        if (checkbox.checked) state.activeFeats.add(feat.id);
+        else state.activeFeats.delete(feat.id);
+        renderDashboard();
+      });
+
+      const span = document.createElement("span");
+      span.textContent = feat.label;
+
+      label.append(checkbox, span);
+      return label;
+    })
+  );
+}
+
+function populateSelect(selectEl, options, selectedValue) {
+  selectEl.replaceChildren(
+    ...options.map((opt) => {
+      const option = document.createElement("option");
+      option.value = opt;
+      option.textContent = opt;
+      option.selected = opt === selectedValue;
+      return option;
+    })
+  );
+}
+
+function createMember(classKey = "fighter") {
+  const cls = CLASSES[classKey];
+  const subclassKeys = cls.subclasses ? Object.keys(cls.subclasses) : [];
+  const extras = {};
+  for (const spec of cls.extraSelects || []) {
+    extras[spec.key] = Object.keys(spec.options)[0];
+  }
+  return {
+    id: state.nextId++,
+    classKey,
+    subclass: subclassKeys[0] || "",
+    primaryAttr: cls.primaryOptions[0],
+    secondaryAttr: cls.secondaryOptions[0],
+    extras
+  };
+}
+
+function renderExtraSelects(cardEl, member) {
+  const drawer = cardEl.querySelector(".extra-drawer");
+  const container = cardEl.querySelector(".extra-fields");
+  const specs = CLASSES[member.classKey].extraSelects || [];
+
+  container.replaceChildren();
+
+  if (specs.length === 0) {
+    drawer.classList.remove("is-open");
+    return;
+  }
+
+  for (const spec of specs) {
+    const optionKeys = Object.keys(spec.options);
+    if (!optionKeys.includes(member.extras[spec.key])) {
+      member.extras[spec.key] = optionKeys[0];
+    }
+
+    const label = document.createElement("label");
+    label.className = "field";
+
+    const span = document.createElement("span");
+    span.textContent = spec.label;
+
+    const select = document.createElement("select");
+    populateSelect(select, optionKeys, member.extras[spec.key]);
+    select.addEventListener("change", () => {
+      member.extras[spec.key] = select.value;
+      renderDashboard();
+    });
+
+    label.append(span, select);
+    container.appendChild(label);
+  }
+
+  requestAnimationFrame(() => drawer.classList.add("is-open"));
+}
+
+function addMemberCard(member) {
+  const tpl = document.getElementById("member-card-template");
+  const card = tpl.content.firstElementChild.cloneNode(true);
+  const titleEl = card.querySelector(".member-title");
+  const classSel = card.querySelector(".class-select");
+  const subField = card.querySelector(".subclass-field");
+  const subSel = card.querySelector(".subclass-select");
+  const priSel = card.querySelector(".primary-attr-select");
+  const secSel = card.querySelector(".secondary-attr-select");
+  const removeBtn = card.querySelector(".remove-btn");
+
+  titleEl.textContent = `Member #${member.id}`;
+
+  classSel.replaceChildren(
+    ...Object.keys(CLASSES).map((key) => {
+      const opt = document.createElement("option");
+      opt.value = key;
+      opt.textContent = CLASSES[key].label;
+      opt.selected = key === member.classKey;
+      return opt;
+    })
+  );
+
+  const syncFields = () => {
+    const cls = CLASSES[member.classKey];
+    const subKeys = cls.subclasses ? Object.keys(cls.subclasses) : [];
+
+    if (subKeys.length === 0) {
+      subField.classList.add("is-hidden");
+      member.subclass = "";
+    } else {
+      subField.classList.remove("is-hidden");
+      if (!subKeys.includes(member.subclass)) member.subclass = subKeys[0];
+      populateSelect(subSel, subKeys, member.subclass);
+    }
+
+    populateSelect(priSel, cls.primaryOptions, member.primaryAttr);
+    populateSelect(secSel, cls.secondaryOptions, member.secondaryAttr);
+    renderExtraSelects(card, member);
+  };
+
+  classSel.addEventListener("change", () => {
+    const cls = CLASSES[classSel.value];
+    member.classKey = classSel.value;
+    member.subclass = cls.subclasses ? Object.keys(cls.subclasses)[0] : "";
+    member.primaryAttr = cls.primaryOptions[0];
+    member.secondaryAttr = cls.secondaryOptions[0];
+    member.extras = {};
+    syncFields();
+    renderDashboard();
+  });
+
+  subSel.addEventListener("change", () => { member.subclass = subSel.value; renderDashboard(); });
+  priSel.addEventListener("change", () => { member.primaryAttr = priSel.value; renderDashboard(); });
+  secSel.addEventListener("change", () => { member.secondaryAttr = secSel.value; renderDashboard(); });
+
+  removeBtn.addEventListener("click", () => {
+    state.members = state.members.filter((m) => m.id !== member.id);
+    card.remove();
+    renderDashboard();
+  });
+
+  syncFields();
+  document.getElementById("party-list").appendChild(card);
+  requestAnimationFrame(() => card.classList.remove("is-entering"));
+}
+
+document.getElementById("add-member-btn").addEventListener("click", () => {
+  const member = createMember("fighter");
+  state.members.push(member);
+  addMemberCard(member);
+  renderDashboard();
+});
+
+// Initialize default 4-person iconic party
+renderPartyFeats();
+["fighter", "cleric", "rogue", "wizard"].forEach((key) => {
+  const m = createMember(key);
+  state.members.push(m);
+  addMemberCard(m);
+});
+renderDashboard();
