@@ -278,7 +278,7 @@ function addMemberCard(member) {
   const secSel = card.querySelector(".secondary-attr-select");
   const removeBtn = card.querySelector(".remove-btn");
 
-  titleEl.textContent = `Member #${member.id}`;
+  titleEl.textContent = `Member #${state.members.indexOf(member) + 1}`;
 
   classSel.replaceChildren(
     ...Object.keys(CLASSES).map((key) => {
@@ -326,6 +326,7 @@ function addMemberCard(member) {
   removeBtn.addEventListener("click", () => {
     state.members = state.members.filter((m) => m.id !== member.id);
     card.remove();
+    updateMemberNumbers();
     renderDashboard();
   });
 
@@ -334,10 +335,21 @@ function addMemberCard(member) {
   requestAnimationFrame(() => card.classList.remove("is-entering"));
 }
 
+function updateMemberNumbers() {
+  const cards = document.querySelectorAll(".member-card");
+  cards.forEach((card) => {
+    const titleEl = card.querySelector(".member-title");
+    if (titleEl) {
+      titleEl.textContent = `Member #${Array.from(cards).indexOf(card) + 1}`;
+    }
+  });
+}
+
 document.getElementById("add-member-btn").addEventListener("click", () => {
   const member = createMember("fighter");
   state.members.push(member);
   addMemberCard(member);
+  updateMemberNumbers();
   renderDashboard();
 });
 
