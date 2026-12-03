@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Guida alla Definizione dei Valori — PF2e Party Calculator</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="app">
+    <header class="toolbar">
+      <div>
+        <h1>Guida alla Definizione dei Valori</h1>
+        <p class="subtitle">Come impostare correttamente i valori per ogni classe</p>
+      </div>
+    </header>
+
+    <section class="panel guide-panel" id="guide-panel">
+
+      <details class="guide-detail" open>
+        <summary>Che cos'è un valore e range consentiti</summary>
+        <div class="guide-content">
+          <h3>1. Il campo valore: che cos'è?</h3>
+          <p>Il valore assegnato a una metrica per ogni singolo membro rappresenta <strong>quanto quel personaggio è competente in quella nicchia</strong>, su scala da 0 a 100. È un punteggio <em>intrinseco</em> alla classe, indipendente dagli altri membri.</p>
+          <p>Esempio: il Rogue ha <code>sustainDpr: 90</code>. Significa che genera danni ricorrenti circa il 90% del tempo.</p>
+          <h3>2. Range di valori in data.js</h3>
+          <p>Ogni valore si colloca tra <strong>−100 e +100</strong>. Il clamping a [0, 100] avviene <em>dopo</em> la somma dei bonus per membro. Puoi usare negativi in data.js senza problemi.</p>
+        </div>
+      </details>
+
+      <details class="guide-detail">
+        <summary>Quando dare 100 e gestire sovrapposizioni</summary>
+        <div class="guide-content">
+          <h3>3. Quando assegnare 100?</h3>
+          <p>Usa 100 <strong>solo se un singolo personaggio copre al 100% quella nicchia</strong>. Nella pratica è raro: più comune 80-95.</p>
+          <h3>4. Quando mettere 2 persone dedicate?</h3>
+          <p>Dipende dalla <strong>soglia di overlap</strong> (overlapCutoff). Se due personaggi hanno punteggi sopra la soglia per la stessa metrica, il secondo viene penalizzato del 25%.</p>
+          <div class="guide-table-compact">
+            <table>
+              <thead><tr><th>Metrica</th><th>Soglia</th><th>Note</th></tr></thead>
+              <tbody>
+                <tr><td>targetAC</td><td>50</td><td>Overlap se entrambi ≥ 50</td></tr>
+                <tr><td>targetFort</td><td>60</td><td>Serve più specializzazione</td></tr>
+                <tr><td>targetReflex</td><td>60</td><td>Come Fort</td></tr>
+                <tr><td>targetWill</td><td>50</td><td>Soglia più bassa, difficile da colpire</td></tr>
+                <tr><td>sustainDpr</td><td>88</td><td>Solo puro DPS supera</td></tr>
+                <tr><td>altre</td><td>60</td><td>Default</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <h3>5. Valori che superano 100?</h3>
+          <p><strong>È normale.</strong> Il sistema li clampa a 100 a livello di membro. Non devi evitarli prima del clamp.</p>
+        </div>
+      </details>
+
+      <details class="guide-detail">
+        <summary>La formula di calcolo</summary>
+        <div class="guide-content">
+          <h3>6. Fase 1: Punteggio individuale</h3>
+          <p>Per ogni membro si somma in ordine:</p>
+          <ol>
+            <li>Valori base della classe</li>
+            <li>Bonus tradizione magica</li>
+            <li>Bonus sottoclasse</li>
+            <li>Bonus scelte extra (stile, font, tesoro)</li>
+            <li>Attributo primario al 100%</li>
+            <li>Attributo secondario al 60%</li>
+          </ol>
+          <p>Il risultato viene clampato a [0, 100].</p>
+          <div class="guide-example">
+            <strong>Fighter STR con Two-Handed:</strong><br>
+            sustainDpr = 90(base) + 5(stance) + 10(STR) = 105 → <strong>100</strong><br>
+            soakHits = 75(base) + 10(stance) + 21(CON) = 106 → <strong>100</strong>
+          </div>
+
+          <h3>7. Fase 2: Totale del party</h3>
+          <pre class="formula-block"><code>total = ranked[0]
+        + Σ (ranked[i] - (cutoff - 5)) × 0.75   [per ranked[i] >= cutoff]
+        + Σ bonus_party_feats</code></pre>
+          <p><strong>Esempio A: 3 Wizard su targetWill</strong> (cutoff=50)<br>
+          total = 80 + (80-45)×0.75 + (80-45)×0.75 = 80 + 26.25 + 26.25 = <strong>133</strong><br>
+          133% con 3 contributors → ⚠️ <strong>OVERLAP!</strong></p>
+          <p><strong>Esempio B: Fighter + Rogue su targetAC</strong> (cutoff=50)<br>
+          Fighter=35, Rogue=25 → nessuno supera la soglia<br>
+          total = 35 → Nessuna sovrapposizione, copertura bassa.</p>
+
+          <h3>8. Allarme Overload</h3>
+          <p>Scatta quando il totale supera <strong>125%</strong> E ci sono <strong>&gt;= 2 highContributors</strong>. Segnala party squilibrato verso una nicchia.</p>
+
+          <h3>9. Serve modificare il codice?</h3>
+          <p><strong>Nel 90% dei casi: NO.</strong> Basta cambiare i valori in data.js. Per nuove metriche aggiungi a METRIC_GROUPS (data.js) + SOGLIA (app.js). Per cambiare severità overlap modifica 0.75 o cutoff in app.js.</p>
+        </div>
+      </details>
+    </section>
+  </main>
+</body>
+</html>

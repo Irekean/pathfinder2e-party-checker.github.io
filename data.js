@@ -75,8 +75,7 @@ export const TRADITIONS = {
     buffs: 55
   },
   Divine: {
-    combatHeal: 95,
-    outOfCombatHeal: 70,
+    combatHeal: 80,
     stabilize: 90,
     buffs: 90,
     silverBullet: 80,
@@ -95,13 +94,12 @@ export const TRADITIONS = {
     utilitySpell: 80,
     targetFortitude: 15,
     targetReflex: 10,
-    combatHeal: 65
+    combatHeal: 70
   },
   Primal: {
     multiTarget: 90,
     damageTypes: 90,
-    combatHeal: 85,
-    outOfCombatHeal: 65,
+    combatHeal: 80,
     targetFortitude: 85,
     targetReflex: 85,
     targetAC: 10,
@@ -165,7 +163,7 @@ export const PARTY_FEATS = [
   {
     id: "battleMedicine",
     label: "Someone has Battle Medicine",
-    bonus: { combatHeal: 45, stabilize: 40 }
+    bonus: { combatHeal: 40, stabilize: 40 }
   },
   {
     id: "continualRecovery",
@@ -175,7 +173,7 @@ export const PARTY_FEATS = [
   {
     id: "focusHeal",
     label: "Someone has a Focus Healing Spell (Lay on Hands, Hymn of Healing, Goodberry...)",
-    bonus: { combatHeal: 30, outOfCombatHeal: 75 }
+    bonus: { combatHeal: 30, outOfCombatHeal: 51 }
   },
   {
     id: "blessedOne",
@@ -245,7 +243,7 @@ export const CLASSES = {
         sustainDpr: 35,
         burstDamage: 10,
         singleTarget: 45,
-        combatHeal: 5,
+        combatHeal: 15,
         debuffs: -15,
         targetFortitude: 35,
         targetWill: 25,
@@ -260,7 +258,7 @@ export const CLASSES = {
         key: "font",
         label: "Divine Font",
         options: {
-          "Healing Font": { combatHeal: 25, outOfCombatHeal: 25, stabilize: 20 },
+          "Healing Font": { combatHeal: 25, stabilize: 20 },
           "Harmful Font": { burstDamage: 55, singleTarget: 45, multiTarget: 20, combatHeal: -25 }
         }
       }

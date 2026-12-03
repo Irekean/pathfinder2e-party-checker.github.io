@@ -105,6 +105,10 @@ function computePartyTotals() {
       for (const feat of PARTY_FEATS) {
         if (state.activeFeats.has(feat.id) && feat.bonus[k]) {
           total += feat.bonus[k];
+          // Treat each feat that contributes ≥20 points as a virtual contributor
+          if (feat.bonus[k] >= 20) {
+            highContributors.push(`Party feat: ${feat.label}`);
+          }
         }
       }
 
