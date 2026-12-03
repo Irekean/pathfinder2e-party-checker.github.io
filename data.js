@@ -30,23 +30,11 @@ export const METRIC_GROUPS = [
     title: "Out of Combat",
     metrics: [
       { key: "utilitySpell", label: "Utility Spell" },
-      { key: "acrobatics", label: "Acrobatics" },
-      { key: "arcana", label: "Arcana" },
-      { key: "athletics", label: "Athletics" },
-      { key: "crafting", label: "Crafting" },
-      { key: "deception", label: "Deception" },
-      { key: "diplomacy", label: "Diplomacy" },
-      { key: "intimidation", label: "Intimidation" },
-      { key: "lore", label: "Lore" },
-      { key: "medicine", label: "Medicine" },
-      { key: "nature", label: "Nature" },
-      { key: "occultism", label: "Occultism" },
-      { key: "performance", label: "Performance" },
-      { key: "religion", label: "Religion" },
-      { key: "society", label: "Society" },
-      { key: "stealth", label: "Stealth" },
-      { key: "survival", label: "Survival" },
-      { key: "thievery", label: "Thievery" }
+      { key: "strSkill", label: "STR Skill" },
+      { key: "dexSkill", label: "DEX Skill" },
+      { key: "intSkill", label: "INT Skill" },
+      { key: "wisSkill", label: "WIS Skill" },
+      { key: "chaSkill", label: "CHA Skill" }
     ]
   },
   {
@@ -111,7 +99,7 @@ export const TRADITIONS = {
 // Primary attribute gives 100% of these values; Secondary attribute gives 60%
 export const ATTRIBUTE_BONUSES = {
   STR: {
-    athletics: 85,
+    strSkill: 85,
     sustainDpr: 10,
     burstDamage: 5,
     soakHits: 10,
@@ -119,9 +107,7 @@ export const ATTRIBUTE_BONUSES = {
     targetReflex: 20
   },
   DEX: {
-    acrobatics: 85,
-    stealth: 85,
-    thievery: 85,
+    dexSkill: 85,
     consistency: 10,
     targetAC: 20
   },
@@ -130,30 +116,20 @@ export const ATTRIBUTE_BONUSES = {
     stabilize: 15
   },
   INT: {
-    arcana: 85,
-    crafting: 85,
-    lore: 85,
-    occultism: 85,
-    society: 85,
+    intSkill: 85,
     targetAC: 15,
     targetFortitude: 10,
     targetReflex: 10,
     targetWill: 10
   },
   WIS: {
-    medicine: 85,
-    nature: 85,
-    religion: 85,
-    survival: 85,
+    wisSkill: 85,
     stabilize: 15,
     targetFortitude: 10,
     targetWill: 15
   },
   CHA: {
-    deception: 85,
-    diplomacy: 85,
-    intimidation: 85,
-    performance: 85,
+    chaSkill: 85,
     debuffs: 15,
     targetWill: 10
   }
