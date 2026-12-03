@@ -304,7 +304,14 @@ function addMemberCard(member) {
     }
 
     populateSelect(priSel, cls.primaryOptions, member.primaryAttr);
-    populateSelect(secSel, cls.secondaryOptions, member.secondaryAttr);
+    // Filter secondary options: exclude the currently selected primary attribute
+    const filteredSecondary = cls.secondaryOptions.filter((a) => a !== member.primaryAttr);
+    populateSelect(secSel, filteredSecondary, member.secondaryAttr);
+    // If the old secondary was removed (same as new primary), reset to first valid option
+    if (!filteredSecondary.includes(member.secondaryAttr)) {
+      member.secondaryAttr = filteredSecondary[0] || "";
+      populateSelect(secSel, filteredSecondary, member.secondaryAttr);
+    }
     renderExtraSelects(card, member);
   };
 
@@ -320,7 +327,17 @@ function addMemberCard(member) {
   });
 
   subSel.addEventListener("change", () => { member.subclass = subSel.value; renderDashboard(); });
-  priSel.addEventListener("change", () => { member.primaryAttr = priSel.value; renderDashboard(); });
+  priSel.addEventListener("change", () => {
+    member.primaryAttr = priSel.value;
+    // After primary changes, verify secondary is still valid
+    const cls = CLASSES[member.classKey];
+    const filteredSecondary = cls.secondaryOptions.filter((a) => a !== member.primaryAttr);
+    if (!filteredSecondary.includes(member.secondaryAttr)) {
+      member.secondaryAttr = filteredSecondary[0] || "";
+    }
+    populateSelect(secSel, filteredSecondary, member.secondaryAttr);
+    renderDashboard();
+  });
   secSel.addEventListener("change", () => { member.secondaryAttr = secSel.value; renderDashboard(); });
 
   removeBtn.addEventListener("click", () => {
