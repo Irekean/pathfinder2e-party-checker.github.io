@@ -1,0 +1,117 @@
+# CONTEXT: PF2e Party Effectiveness Calculator
+
+## Project Overview
+
+This is a small static website that calculates and visualizes the **combat effectiveness of a Pathfinder 2nd Edition party**. It works by aggregating numerical scores from each party member's class, subclass, attributes, and spell tradition, then displaying the party's total coverage across a set of combat and utility metrics.
+
+The site runs entirely client-side (no server, no build step) and is designed to be hosted on GitHub Pages.
+
+---
+
+## File Structure
+
+```
+PF2e party balancing website/
+├── index.html       # Single-page UI: header, dashboard, party feats, member cards
+├── app.js           # Application logic: state, rendering, computation
+├── data.js          # Static data: classes, traditions, attribute bonuses, feats, metric groups
+├── styles.css       # Dark-themed responsive UI styles
+├── guide.html       # (Ignored) Detailed guide page — out of scope for development
+└── LICENSE          # Project license
+```
+
+---
+
+## Architecture
+
+### Data Layer (`data.js`)
+
+All game data is stored as **plain JavaScript objects** exported as ES modules. No database or API calls.
+
+Key data structures:
+
+- **`METRIC_GROUPS`** — Array of category objects (Offense, Defense, Out of Combat, Special), each containing named metrics with `key` and `label`. Metrics include things like `burstDamage`, `sustainDpr`, `targetAC`, `combatHeal`, `utilitySpell`, etc.
+- **`TRADITIONS`** — Spell traditions (Arcane, Divine, Occult, Primal) with per-tradition metric scores.
+- **`ATTRIBUTE_BONUSES`** — Six ability scores (STR, DEX, CON, INT, WIS, CHA), each mapping to a set of metric bonuses. Primary attribute = 100% of bonuses; Secondary = 60%.
+- **`PARTY_FEATS`** — Toggleable feats that apply flat bonuses to metrics when checked (e.g., "Battle Medicine" adds to combat healing and stabilization).
+- **`CLASSES`** — Class definitions with:
+  - `label` — Display name
+  - `subclasses` — Object mapping subclass names to metric bonuses (or `null`)
+  - `primaryOptions` / `secondaryOptions` — Allowed attribute choices
+  - `extraSelects` — Class-specific choices (stances, fonts, theses) with options and metric bonuses
+  - `fixedTradition` — If present, the spell tradition is locked (e.g., Cleric = Divine)
+  - `base` — Base metric scores for the class
+
+### Application Logic (`app.js`)
+
+#### State
+
+```js
+const state = {
+  nextId: 1,
+  members: [],           // Array of member objects
+  activeFeats: new Set() // IDs of checked party feats
+};
+```
+
+#### Member Object
+
+Each party member has:
+```js
+{
+  id: number,
+  classKey: string,        // Key into CLASSES
+  subclass: string,        // Subclass name (or "")
+  primaryAttr: string,     // e.g. "STR"
+  secondaryAttr: string,   // e.g. "CON"
+  extras: { key: value }   // Class-specific selections
+}
+```
+
+#### Computation Flow
+
+1. **`computeMemberProfile(member)`** — Calculates individual scores for a party member by summing:
+   - Class base scores
+   - Tradition scores (if any)
+   - Subclass scores (if any)
+   - Extra select scores (stances, fonts, etc.)
+   - Primary attribute bonuses (100%) + Secondary attribute bonuses (60%)
+   - Final scores are clamped to [0, 100].
+
+2. **`computePartyTotals()`** — Aggregates scores across all members per metric group:
+   - Sorts contributors by score (highest first).
+   - Uses the **top score** as the base party total.
+   - Applies a **75% overlap penalty** on additional contributors whose score exceeds `overlapCutoff - 5`.
+   - Adds flat bonuses from active party feats.
+   - `OVERLAP_THRESHOLDS` defines per-metric cutoffs; metrics with `sustainDpr` (88) and `targetAC` (50) are particularly sensitive.
+   - Default threshold for uncategorized metrics: **60**.
+
+3. **`renderDashboard()`** — Renders the stats dashboard from computed party totals:
+   - Groups metrics by category.
+   - Highlights **overload** (>125% with ≥2 contributors → red "Overlap!" badge).
+   - Highlights **low coverage** (<50% → red "Too low!" badge).
+   - Highlights **strong coverage** (≥85% → green).
+
+#### Rendering
+
+- Member cards are created from an HTML `<template>` and dynamically added/removed.
+- Class, subclass, attribute, and extra-select dropdowns are populated from `data.js`.
+- Changing any selection triggers `renderDashboard()`.
+- A default 4-member party (Fighter, Cleric, Rogue, Wizard) is loaded on startup.
+
+### Styling (`styles.css`)
+
+- Dark theme with CSS custom properties.
+- Responsive grid layout for the dashboard and party grid.
+- Animated stat bars with color-coded states (green = strong, red = overload/low, purple = default).
+- Collapsible extra-select drawer using `grid-template-rows` animation.
+- Respects `prefers-reduced-motion`.
+
+---
+
+## Current State (Development Notes)
+
+- **Not all classes are implemented.** Currently: Fighter, Cleric, Rogue, Wizard.
+- **Balance is not yet finalized.** Metric values and overlap thresholds are working assumptions and will be refined.
+- **`guide.html` exists but is out of scope.** It contains detailed PF2e rules explanation and should be ignored for development purposes.
+- **No build step.** Vanilla JS (ES modules), no framework, no bundler.
