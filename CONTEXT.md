@@ -78,13 +78,27 @@ Each party member has:
    - Primary attribute bonuses (100%) + Secondary attribute bonuses (60%)
    - Final scores are clamped to [0, 100].
 
-2. **`computePartyTotals()`** — Aggregates scores across all members per metric group:
-   - Sorts contributors by score (highest first).
-   - Uses the **top score** as the base party total.
-   - Applies a **75% overlap penalty** on additional contributors whose score exceeds `overlapCutoff - 5`.
-   - Adds flat bonuses from active party feats.
-   - `OVERLAP_THRESHOLDS` defines per-metric cutoffs; metrics with `sustainDpr` (88) and `targetAC` (50) are particularly sensitive.
-   - Default threshold for uncategorized metrics: **60**.
+2. **`computePartyTotals()`** — Aggregates scores across all members per metric group with **dual-mode scaling** (`peak` or `sum`):
+
+   - **Empty party guard**: Returns `{}` if `partySize === 0` (avoids division-by-zero on PFS scaling factor).
+   
+   - **Mode detection**: Each metric in `data.js` has a `mode` property — `"sum"` (default: `"peak"`). The PFS scaling factor is `scale = 5 / partySize` (4-party = 1.25×, 2-party = 2.5×, 5-party = 1.0×).
+   
+   - **Sum mode** (`mode: "sum"`):
+     - Aggregates **all** party members' raw scores for the metric into `rawSum`.
+     - Applies PFS scaling: `total = rawSum × 5 / partySize`.
+     - High contributors: members scoring **≥ 30** (unscaled individual contribution).
+     - Party feat bonuses are **scaled** by party factor: `feat.bonus × scale`.
+     - Metrics using sum mode: `burstDamage`, `sustainDpr`, `singleTarget`, `multiTarget` (all combat output metrics that scale additively with party size).
+   
+   - **Peak mode** (`mode` not set or `"peak"`):
+     - Takes the **highest** individual score as the base party total.
+     - Applies a **75% overlap penalty** on additional contributors whose score exceeds `overlapCutoff - 5`.
+     - High contributors: members scoring **≥ overlapCutoff** for that metric (e.g., `sustainDpr ≥ 88`, `targetAC ≥ 50`, default `≥ 60`).
+     - Party feat bonuses are **flat** additions: `total += feat.bonus`.
+     - All other metrics use peak mode by default.
+   
+   - **`OVERLAP_THRESHOLDS`** defines per-metric cutoffs; metrics with `sustainDpr` (88) and `targetAC` (50) are particularly sensitive to niche overlap. Default threshold: **60**.
 
 3. **`renderDashboard()`** — Renders the stats dashboard from computed party totals:
    - Groups metrics by category.

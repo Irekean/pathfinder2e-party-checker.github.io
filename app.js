@@ -66,11 +66,24 @@ function computeMemberProfile(member) {
 }
 
 function computePartyTotals() {
+  const partySize = state.members.length;
+
+  if (partySize === 0) {
+    return {};
+  }
+
   const memberProfiles = state.members.map((m) => ({
     member: m,
     label: `${CLASSES[m.classKey].label}${m.subclass ? ` (${m.subclass})` : ""}`,
     scores: computeMemberProfile(m)
   }));
+
+  // Debug: log party composition and per-member scores
+  console.group("🔍 Party Totals Debug");
+  console.log(`Party size: ${partySize}`);
+  memberProfiles.forEach((p) => {
+    console.log(`  ${p.label}:`, p.scores);
+  });
 
   const results = {};
 
@@ -78,6 +91,8 @@ function computePartyTotals() {
     for (const metric of group.metrics) {
       const k = metric.key;
       const overlapCutoff = OVERLAP_THRESHOLDS[k] ?? OVERLAP_THRESHOLDS.default;
+      const isSumMode = metric.mode === "sum";
+      const scale = 5 / partySize; // PFS scaling factor: 4-party = 1.25x, 2-party = 2.5x
 
       // Sort contributors highest to lowest
       const ranked = memberProfiles
@@ -89,14 +104,33 @@ function computePartyTotals() {
       const highContributors = [];
 
       if (ranked.length > 0) {
-        total = ranked[0].val;
-        if (ranked[0].val >= overlapCutoff) highContributors.push(ranked[0].label);
+        if (isSumMode) {
+          // SUM mode: aggregate all party members' contributions.
+          // No PFS scaling factor — the raw sum represents total party coverage.
+          // If the sum exceeds ~100%, it indicates niche overlap (multiple members
+          // stacking the same role).
+          let rawSum = 0;
+          for (const r of ranked) {
+            rawSum += r.val;
+          }
+          total = rawSum;
 
-        // Add overlap penalty when multiple party members invest heavily in the same niche
-        for (let i = 1; i < ranked.length; i++) {
-          if (ranked[i].val >= overlapCutoff) {
-            total += (ranked[i].val - (overlapCutoff - 5)) * 0.75;
-            highContributors.push(ranked[i].label);
+          // Track high contributors (those providing significant portions)
+          for (const r of ranked) {
+            if (r.val >= 30) {
+              highContributors.push(r.label);
+            }
+          }
+        } else {
+          // PEAK mode: take highest value, apply overlap penalty for additional investers
+          total = ranked[0].val;
+          if (ranked[0].val >= overlapCutoff) highContributors.push(ranked[0].label);
+
+          for (let i = 1; i < ranked.length; i++) {
+            if (ranked[i].val >= overlapCutoff) {
+              total += (ranked[i].val - (overlapCutoff - 5)) * 0.75;
+              highContributors.push(ranked[i].label);
+            }
           }
         }
       }
@@ -104,13 +138,20 @@ function computePartyTotals() {
       // Add flat bonuses from checked party feats
       for (const feat of PARTY_FEATS) {
         if (state.activeFeats.has(feat.id) && feat.bonus[k]) {
-          total += feat.bonus[k];
-          // Treat each feat that contributes ≥20 points as a virtual contributor
+          if (isSumMode) {
+            // In sum mode, feat bonuses are applied per-member, scaled by party factor
+            total += feat.bonus[k] * scale;
+          } else {
+            total += feat.bonus[k];
+          }
+          // Treat each feat that contributes ≥20 points (unscaled) as a virtual contributor
           if (feat.bonus[k] >= 20) {
             highContributors.push(`Party feat: ${feat.label}`);
           }
         }
       }
+
+      console.log(`  ${metric.label} [${isSumMode ? "SUM" : "PEAK"}]: total=${Math.round(total)}, scale=${scale.toFixed(2)}, contributors: [${highContributors.join(", ") || "none"}]`);
 
       results[k] = {
         value: Math.round(total),
@@ -119,6 +160,7 @@ function computePartyTotals() {
     }
   }
 
+  console.groupEnd();
   return results;
 }
 
