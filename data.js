@@ -130,28 +130,38 @@ export const PARTY_FEATS = [
   },
   {
     id: "continualRecovery",
-    label: "Party member with Continual Recovery",
+    label: "Party members with Continual Recovery",
     bonus: { outOfCombatHeal: 45 }
   },
   {
     id: "wardMedic",
-    label: "Party member with Continual Recovery and Ward Medic",
+    label: "Party members with Continual Recovery and Ward Medic",
     bonus: { outOfCombatHeal: 85 }
   },
   {
     id: "focusHeal",
-    label: "Party member with a Focus Healing Spell (Lay on Hands, Hymn of Healing, Goodberry...)",
+    label: "Party members with a Focus Healing Spell (Lay on Hands, Hymn of Healing, Goodberry...)",
     bonus: { combatHeal: 30, outOfCombatHeal: 40 }
   },
   {
     id: "bonMotDemoralize",
-    label: "Party member that frequently uses Demoralize and/or Bon Mot",
+    label: "Party members that frequently uses Demoralize and/or Bon Mot",
     bonus: { debuffs: 35, targetWill: 15 }
   },
   {
     id: "trickMagicItem",
     label: "Extra traditions in which people use Trick Magic Items and buy utility scroll",
     bonus: { utilitySpell: 33 }
+  },
+  {
+    id: "shieldRaiser",
+    label: "Party members that actively raises shield or similar action",
+    bonus: { soakHits: 15 }
+  },
+  {
+    id: "shieldBlocker",
+    label: "Party members that actively shield blocks",
+    bonus: { soakHits: 15 }
   }
 ];
 
