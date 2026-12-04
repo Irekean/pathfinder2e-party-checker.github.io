@@ -50,9 +50,11 @@ Key data structures:
 const state = {
   nextId: 1,
   members: [],           // Array of member objects
-  activeFeats: new Set() // IDs of checked party feats
+  activeFeats: {}        // featId -> count (number), NOT a Set
 };
 ```
+
+> **Important:** `activeFeats` is a plain object mapping feat IDs to integer counts (not a Set). This allows multiple copies of the same party feat (up to party size).
 
 #### Member Object
 
@@ -102,7 +104,10 @@ Each party member has:
 
 3. **`renderDashboard()`** — Renders the stats dashboard from computed party totals:
    - Groups metrics by category.
-   - Highlights **overload** (>125% with ≥2 contributors → red "Overlap!" badge).
+   - Highlights **overload** (>120% → red "Overlap!" badge), **regardless of contributor count**.
+   - Tooltip differentiates between:
+     - **"Niche overlap"**: ≥2 distinct contributors → suggests diversifying roles.
+     - **"Heavy stacking"**: single source → suggests spreading bonuses across different metrics.
    - Highlights **low coverage** (<50% → red "Too low!" badge).
    - Highlights **strong coverage** (≥85% → green).
 
@@ -132,3 +137,50 @@ Each party member has:
 - **Numeric feat inputs** (`<input type="number">` inside `.feat-item`) show **native browser spin buttons (arrow keys)** — the CSS rules hiding them (`::-webkit-inner-spin-button`, `::-webkit-outer-spin-button`, `-moz-appearance: textfield`) were intentionally removed. Users can both type values and use the arrows.
 - **`clampFeatCounts()`** is a single function (defined once) in `app.js`. It clamps `state.activeFeats[featId]` to `[0, partySize]` and syncs the DOM inputs to prevent unclamped values on first render or when party size changes. Always called after adding/removing members and at initial load.
 - **`.feat-item input[type="number"]`** CSS rule in `styles.css` is a single, complete block (no duplicate rules). Includes width, center alignment, dark background, border, padding, and `font: inherit` for consistent sizing.
+
+---
+
+## Recent Changes
+
+### Overlap Threshold Fix (2026-12-04)
+
+**Problem:** The previous overlap detection logic required `value > 125%` **and** `contributors.length >= 2`. This meant that identical party members (e.g., 4× Ward Medic) whose individual scores were below the per-member cutoff were never flagged as overloading, even when their cumulative total reached 300%+.
+
+**Fix:**
+- Changed threshold from `>125 && contributors.length >= 2` to `>120` (unconditional).
+- Added differentiated tooltips:
+  - **≥2 contributors**: "Niche overlap" — suggests diversifying roles.
+  - **Single source**: "Heavy stacking" — suggests spreading bonuses across metrics.
+- Updated tooltip text in `renderDashboard()` (`app.js` lines 174–193).
+
+**Before:**
+```js
+const isOverload = value > 125 && contributors.length >= 2;
+tooltipText = `Niche overlap (${contributors.join(", ")}). ...`;
+```
+
+**After:**
+```js
+const isOverload = value > 120;
+if (contributors.length >= 2) {
+  tooltipText = `Niche overlap (${contributors.join(", ")}). ...`;
+} else {
+  tooltipText = `Heavy stacking on ${m.label} (${contributors.join(", ") || "single source"}). ...`;
+}
+```
+
+---
+
+## Key Decisions & Gotchas for Future Development
+
+1. **Overlap triggers on cumulative total, not individual scores.** A 4-member party with identical builds totaling 340% will correctly show "Heavy stacking" on all affected metrics.
+
+2. **`activeFeats` uses counts, not booleans.** Each feat can be purchased up to `partySize` times. The state is `{ featId: count }`, not a Set.
+
+3. **Sum vs Peak mode matters.** Combat output metrics use `sum` mode (all members contribute); defensive/utility metrics use `peak` mode (highest score wins, others penalized).
+
+4. **PFS scaling factor** `scale = 5 / partySize` only applies to `sum` mode totals. Peak mode totals are unscaled.
+
+5. **`clampFeatCounts()` must be called after every party membership change.** It prevents feat counts from exceeding party size and syncs DOM inputs.
+
+6. **Secondary attribute filtering** excludes the currently selected primary attribute. This logic is in `syncFields()` within `addMemberCard()`.

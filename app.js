@@ -171,7 +171,7 @@ function renderDashboard() {
   .map((m) => {
     const { value, contributors } = totals[m.key];
     const barWidth = Math.min(100, value);
-    const isOverload = value > 125 && contributors.length >= 2;
+    const isOverload = value > 120;
     const isLow = value < 50;
 
     const statusClass = isOverload
@@ -186,7 +186,11 @@ function renderDashboard() {
     let badge = "";
 
     if (isOverload) {
-      tooltipText = `Niche overlap (${contributors.join(", ")}). Consider diversifying roles instead of stacking ${m.label}.`;
+      if (contributors.length >= 2) {
+        tooltipText = `Niche overlap (${contributors.join(", ")}). Consider diversifying roles instead of stacking ${m.label}.`;
+      } else {
+        tooltipText = `Heavy stacking on ${m.label} (${contributors.join(", ") || "single source"}). Consider spreading bonuses across different metrics.`;
+      }
       badge = `<span class="status-badge" title="${tooltipText}">Overlap!</span>`;
     } else if (isLow) {
       tooltipText = `Low coverage (${value}%). Consider covering ${m.label} through class choices, attributes, or party skill feats.`;
