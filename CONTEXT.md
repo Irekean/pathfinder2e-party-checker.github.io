@@ -86,7 +86,7 @@ Each party member has:
    
    - **Sum mode** (`mode: "sum"`):
      - Aggregates **all** party members' raw scores for the metric into `rawSum`.
-     - Applies PFS scaling: `total = rawSum × 5 / partySize`.
+     - Applies PFS scaling: `total = rawSum`.
      - High contributors: members scoring **≥ 30** (unscaled individual contribution).
      - Party feat bonuses are **scaled** by party factor: `feat.bonus × scale`.
      - Metrics using sum mode: `burstDamage`, `sustainDpr`, `singleTarget`, `multiTarget` (all combat output metrics that scale additively with party size).

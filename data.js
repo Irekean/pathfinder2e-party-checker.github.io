@@ -63,7 +63,7 @@ export const TRADITIONS = {
     buffs: 55
   },
   Divine: {
-    combatHeal: 80,
+    combatHeal: 75,
     stabilize: 90,
     buffs: 90,
     silverBullet: 80,
@@ -82,13 +82,13 @@ export const TRADITIONS = {
     utilitySpell: 80,
     targetFortitude: 15,
     targetReflex: 10,
-    combatHeal: 70,
+    combatHeal: 65,
     multiTarget: 45
   },
   Primal: {
     multiTarget: 90,
     damageTypes: 90,
-    combatHeal: 80,
+    combatHeal: 75,
     targetFortitude: 85,
     targetReflex: 85,
     targetAC: 10,
@@ -188,7 +188,6 @@ export const CLASSES = {
         sustainDpr: 35,
         burstDamage: 40,
         singleTarget: 35,
-        combatHeal: 15,
         debuffs: -15,
         targetFortitude: 35,
         targetWill: 25,
@@ -204,7 +203,7 @@ export const CLASSES = {
         label: "Divine Font",
         options: {
           "Healing Font": { combatHeal: 25, stabilize: 20 },
-          "Harmful Font": { burstDamage: 0, singleTarget: 0, multiTarget: 0, combatHeal: -25 }
+          "Harmful Font": { burstDamage: 10 }
         }
       }
     ],
