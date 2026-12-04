@@ -125,33 +125,33 @@ export const ATTRIBUTE_BONUSES = {
 export const PARTY_FEATS = [
   {
     id: "battleMedicine",
-    label: "Someone has Battle Medicine",
-    bonus: { combatHeal: 40, stabilize: 40 }
+    label: "Party members with Battle Medicine",
+    bonus: { combatHeal: 20, stabilize: 20 }
   },
   {
     id: "continualRecovery",
-    label: "Continual Recovery / Ward Medic",
+    label: "Party member with Continual Recovery",
+    bonus: { outOfCombatHeal: 45 }
+  },
+  {
+    id: "wardMedic",
+    label: "Party member with Continual Recovery and Ward Medic",
     bonus: { outOfCombatHeal: 85 }
   },
   {
     id: "focusHeal",
-    label: "Someone has a Focus Healing Spell (Lay on Hands, Hymn of Healing, Goodberry...)",
-    bonus: { combatHeal: 30, outOfCombatHeal: 51 }
-  },
-  {
-    id: "blessedOne",
-    label: "Medic / Blessed One Dedication",
-    bonus: { combatHeal: 40, stabilize: 35 }
+    label: "Party member with a Focus Healing Spell (Lay on Hands, Hymn of Healing, Goodberry...)",
+    bonus: { combatHeal: 30, outOfCombatHeal: 40 }
   },
   {
     id: "bonMotDemoralize",
-    label: "Dedicated Demoralize / Bon Mot User",
-    bonus: { debuffs: 35, targetAC: 20, targetWill: 15 }
+    label: "Party member that frequently uses Demoralize and/or Bon Mot",
+    bonus: { debuffs: 35, targetWill: 15 }
   },
   {
-    id: "consumableBurst",
-    label: "Party uses offensive consumables / bombs / scrolls for burst spikes",
-    bonus: { burstDamage: 35, damageTypes: 15 }
+    id: "trickMagicItem",
+    label: "Extra traditions in which people use Trick Magic Items and buy utility scroll",
+    bonus: { utilitySpell: 33 }
   }
 ];
 

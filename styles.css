@@ -197,6 +197,18 @@ select, .btn, .remove-btn {
   font: inherit;
 }
 
+.feat-item input[type="number"] {
+  width: 3.5rem;
+  text-align: center;
+  flex-shrink: 0;
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.42rem 0.55rem;
+  font: inherit;
+}
+
 .btn {
   background: var(--accent);
   border-color: transparent;

@@ -9,7 +9,7 @@ import {
 const state = {
   nextId: 1,
   members: [],
-  activeFeats: new Set()
+  activeFeats: {} // featId -> count (number)
 };
 
 const OVERLAP_THRESHOLDS = {
@@ -135,15 +135,12 @@ function computePartyTotals() {
         }
       }
 
-      // Add flat bonuses from checked party feats
+      // Add bonuses from party feats (count × bonus value)
       for (const feat of PARTY_FEATS) {
-        if (state.activeFeats.has(feat.id) && feat.bonus[k]) {
-          if (isSumMode) {
-            // In sum mode, feat bonuses are applied per-member, scaled by party factor
-            total += feat.bonus[k] * scale;
-          } else {
-            total += feat.bonus[k];
-          }
+        const count = state.activeFeats[feat.id] || 0;
+        if (count > 0 && feat.bonus[k]) {
+          const featContribution = feat.bonus[k] * count;
+          total += featContribution;
           // Treat each feat that contributes ≥20 points (unscaled) as a virtual contributor
           if (feat.bonus[k] >= 20) {
             highContributors.push(`Party feat: ${feat.label}`);
@@ -224,19 +221,22 @@ function renderPartyFeats() {
       const label = document.createElement("label");
       label.className = "feat-item";
 
-      const checkbox = document.createElement("input");
-      checkbox.type = "checkbox";
-      checkbox.checked = state.activeFeats.has(feat.id);
-      checkbox.addEventListener("change", () => {
-        if (checkbox.checked) state.activeFeats.add(feat.id);
-        else state.activeFeats.delete(feat.id);
+      const input = document.createElement("input");
+      input.type = "number";
+      input.min = "0";
+      input.value = state.activeFeats[feat.id] ?? 0;
+      input.addEventListener("input", () => {
+        const partySize = state.members.length;
+        const val = parseInt(input.value, 10) || 0;
+        input.value = Math.max(0, Math.min(val, partySize));
+        state.activeFeats[feat.id] = Math.max(0, Math.min(parseInt(input.value, 10) || 0, partySize));
         renderDashboard();
       });
 
       const span = document.createElement("span");
       span.textContent = feat.label;
 
-      label.append(checkbox, span);
+      label.append(input, span);
       return label;
     })
   );
@@ -386,6 +386,7 @@ function addMemberCard(member) {
     state.members = state.members.filter((m) => m.id !== member.id);
     card.remove();
     updateMemberNumbers();
+    clampFeatCounts();
     renderDashboard();
   });
 
@@ -404,11 +405,29 @@ function updateMemberNumbers() {
   });
 }
 
+function clampFeatCounts() {
+  const partySize = state.members.length;
+  for (const featId of Object.keys(state.activeFeats)) {
+    if (state.activeFeats[featId] > partySize) {
+      state.activeFeats[featId] = partySize;
+    }
+  }
+  // Also update the DOM inputs to reflect clamped values
+  const inputs = document.querySelectorAll(".feat-item input[type=number]");
+  const feats = document.querySelectorAll(".feat-item");
+  feats.forEach((el, i) => {
+    if (inputs[i]) {
+      inputs[i].value = state.activeFeats[PARTY_FEATS[i]?.id] ?? 0;
+    }
+  });
+}
+
 document.getElementById("add-member-btn").addEventListener("click", () => {
   const member = createMember("fighter");
   state.members.push(member);
   addMemberCard(member);
   updateMemberNumbers();
+  clampFeatCounts();
   renderDashboard();
 });
 

@@ -129,3 +129,6 @@ Each party member has:
 - **Balance is not yet finalized.** Metric values and overlap thresholds are working assumptions and will be refined.
 - **`guide.html` exists but is out of scope.** It contains detailed PF2e rules explanation and should be ignored for development purposes.
 - **No build step.** Vanilla JS (ES modules), no framework, no bundler.
+- **Numeric feat inputs** (`<input type="number">` inside `.feat-item`) show **native browser spin buttons (arrow keys)** — the CSS rules hiding them (`::-webkit-inner-spin-button`, `::-webkit-outer-spin-button`, `-moz-appearance: textfield`) were intentionally removed. Users can both type values and use the arrows.
+- **`clampFeatCounts()`** is a single function (defined once) in `app.js`. It clamps `state.activeFeats[featId]` to `[0, partySize]` and syncs the DOM inputs to prevent unclamped values on first render or when party size changes. Always called after adding/removing members and at initial load.
+- **`.feat-item input[type="number"]`** CSS rule in `styles.css` is a single, complete block (no duplicate rules). Includes width, center alignment, dark background, border, padding, and `font: inherit` for consistent sizing.
